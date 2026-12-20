@@ -3,7 +3,7 @@ import uuid
 from rdflib import Graph
 import os
 from openai import OpenAI
-from config import WCD_URL, WCD_API_KEY, OPENAI_API_KEY
+from config import WCD_URL, WCD_API_KEY, OPENAI_API_KEY, RDF_LOCAL_PATH, RDF_WORKSPACE_PATH
 from dotenv import load_dotenv
 import os
 
@@ -259,7 +259,7 @@ with st.sidebar:
 with tab_filter:
     st.header("Filter and Summarize Results")
     final_terms = [t for t, selected in st.session_state.selected_terms.items() if selected]
-    LOCAL_FILE_PATH = "data/PubMedGraph.ttl"
+    LOCAL_FILE_PATH = RDF_LOCAL_PATH
 
     if final_terms:
         st.write("**Final Bucket of Terms for Filtering:**")
@@ -268,7 +268,8 @@ with tab_filter:
         # Download the RDF file if not already done
         if "rdf_file_downloaded" not in st.session_state:
             try:
-                download_rdf_file(LOCAL_FILE_PATH, "PubMedGraph.ttl")
+                # (workspace path, local path): skipped when the TTL already exists locally
+                download_rdf_file(RDF_WORKSPACE_PATH, LOCAL_FILE_PATH)
                 st.session_state.rdf_file_downloaded = True
             except Exception as e:
                 st.error(f"Error downloading RDF file: {e}")
