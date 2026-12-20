@@ -1,12 +1,14 @@
-import requests
 import base64
-from config import DATABRICKS_SERVER_HOSTNAME, DATABRICKS_ACCESS_TOKEN
-from rdflib import Graph, URIRef
-from urllib.parse import quote
 import os
-import urllib.parse
-from SPARQLWrapper import SPARQLWrapper, JSON
 import re
+from urllib.parse import quote
+
+import pandas as pd
+import requests
+from rdflib import Graph, URIRef
+from SPARQLWrapper import SPARQLWrapper, JSON
+
+from config import DATABRICKS_SERVER_HOSTNAME, DATABRICKS_ACCESS_TOKEN
 
 
 # Function to download RDF file from Databricks
@@ -46,6 +48,7 @@ def download_rdf_file(workspace_file_path, local_file_path):
         decoded_content = base64.b64decode(encoded_content)
 
         # Save the decoded content to a local file
+        os.makedirs(os.path.dirname(local_file_path) or ".", exist_ok=True)
         with open(local_file_path, "wb") as f:
             f.write(decoded_content)
         print(f"File downloaded successfully to {local_file_path}")
@@ -53,44 +56,6 @@ def download_rdf_file(workspace_file_path, local_file_path):
         raise Exception(f"Failed to download file (HTTP {response.status_code}): {response.text}")
 
 
-def convert_to_uri(term, base_namespace="http://example.org/mesh/"):
-    """
-    Converts a MeSH term into a standardized URI by replacing spaces and special characters with underscores,
-    ensuring it starts and ends with an underscore, and URL-encoding the term.
-
-    Args:
-        term (str): The MeSH term to convert.
-        base_namespace (str): The base namespace for the URI.
-
-    Returns:
-        URIRef: The formatted URI.
-    """
-    # Step 1: Strip existing leading and trailing underscores
-    stripped_term = term.strip("_")
-
-    # Step 2: Replace spaces, commas, dashes, and other non-alphanumeric characters with underscores
-    # Using regex to replace one or more non-word characters with a single underscore
-    formatted_term = re.sub(r'\W+', '_', stripped_term)
-
-    # Step 3: Replace multiple consecutive underscores with a single underscore
-    formatted_term = re.sub(r'_+', '_', formatted_term)
-
-    # Step 4: URL-encode the term to handle any remaining special characters
-    encoded_term = quote(formatted_term)
-
-    # Step 5: Ensure single leading and trailing underscores
-    uri = f"{base_namespace}_{encoded_term}_"
-
-    return URIRef(uri)
-
-
-import re
-from rdflib import Graph, URIRef
-from urllib.parse import quote
-import pandas as pd
-
-
-# Updated convert_to_uri function assumed to be present
 def convert_to_uri(term, base_namespace="http://example.org/mesh/"):
     """
     Converts a MeSH term into a standardized URI by replacing spaces and special characters with underscores,
@@ -170,6 +135,11 @@ def query_rdf(local_file_path, query, mesh_terms, base_namespace="http://example
     return ranked_articles[:10]
 
 
+def sparql_literal(term):
+    """Escape a term for safe use inside a double-quoted SPARQL string literal."""
+    return term.replace("\\", "\\\\").replace('"', '\\"')
+
+
 def sanitize_term(term):
     """
     Clean and format the term:
@@ -197,7 +167,7 @@ def get_concept_triples_for_term(term):
     SELECT ?subject ?p ?pLabel ?o ?oLabel
     FROM <http://id.nlm.nih.gov/mesh>
     WHERE {{
-        ?subject rdfs:label "{term}"@en .
+        ?subject rdfs:label "{sparql_literal(term)}"@en .
         ?subject ?p ?o .
         FILTER(CONTAINS(STR(?p), "concept"))
         OPTIONAL {{ ?p rdfs:label ?pLabel . }}
@@ -235,7 +205,7 @@ def get_narrower_concepts_for_term(term):
 
     SELECT ?narrowerConcept ?narrowerConceptLabel
     WHERE {{
-        ?broaderConcept rdfs:label "{term}"@en .
+        ?broaderConcept rdfs:label "{sparql_literal(term)}"@en .
         ?narrowerConcept meshv:broaderDescriptor ?broaderConcept .
         ?narrowerConcept rdfs:label ?narrowerConceptLabel .
     }}

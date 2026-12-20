@@ -1,5 +1,4 @@
 import weaviate
-from weaviate import Client as WeaviateClient
 from config import WCD_URL, WCD_API_KEY, OPENAI_API_KEY
 from weaviate.classes.init import Auth
 from weaviate.classes.query import MetadataQuery

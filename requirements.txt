@@ -1,0 +1,10 @@
+streamlit>=1.40
+weaviate-client>=4.9,<5
+openai>=1.50
+rdflib>=7.0
+SPARQLWrapper>=2.0
+pandas>=2.0
+requests>=2.31
+python-dotenv>=1.0
+databricks-sql-connector>=3.0
+networkx>=3.0
